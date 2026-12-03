@@ -77,6 +77,32 @@ def janken_play():
     return render_template("janken_play.html", result_message=result_message, name=name, hand=hand, cpu=cpu, player_win=player_win)
 
 
+# 占いアプリフォーム
+@app.route("/uranai")
+def uranai():
+    # 占いアプリの入力画面のテンプレートを呼び出し
+    return render_template("uranai_form.html")
+
+
+# 占いアプリデータ送信先と占い結果表示画面
+@app.route("/uranai/uranau", methods=["POST"])
+def uranai_uranau():
+
+    # <input type="text" id="your_name" name="name">
+    name = request.form.get("name")
+    if not name:
+        name = "名無しさん"
+
+    date = request.form.get("date")
+
+    blood = request.form.get("blood")
+    if blood == "わからない":
+        blood = random.choice(["A", "B", "O", "AB"])
+
+    # 渡したいデータを先に定義しておいてもいいし、テンプレートを先に作っておいても良い
+    return render_template("uranai_uranau.html", name=name, date=date, blood=blood)
+
+
 if __name__ == "__main__":
     # portは適宜書き換えてください
     app.run(host="0.0.0.0", port=8888, debug=True)

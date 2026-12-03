@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>占いアプリ - 結果</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='janken.css') }}">
+</head>
+<body>
+  <main>
+    <h1>占いの結果</h1>
+    <div>
+        <p>{{ name }}さんの今日の運勢は...</p>
+        <h2 id="fortune"></h2>
+        <p id="message"></p>
+    </div>
+    <hr>
+    <div>
+        <p>{{ name }}さんのラッキーカラーは...</p>
+        <h2 id="lColor"></h2>
+    </div>
+
+    <button type="button" onclick="window.history.back(); return false;">戻る</button>
+  </main>
+  <script src="{{ url_for('static', filename='uranai.js') }}"></script>
+  <script>
+    let aaa = getDailyFortune("{{ date }}", "{{ blood }}");
+    document.getElementById("fortune").textContent = aaa.fortune;
+    document.getElementById("message").textContent = aaa.message;
+
+    fetch("{{ url_for('static', filename='nippon_colors.json') }}")
+      .then(response => response.json())
+      .then(data => {
+        const colorData = data;
+        const matchedColor = findNearestColor(aaa.color, colorData);
+        let lColor = document.getElementById("lColor")
+        lColor.textContent = matchedColor.kanji + "色";
+        lColor.style.backgroundColor = matchedColor.hex;
+        lColor.style.color = getContrastTextColor(matchedColor.hex);
+      })
+      .catch(error => console.error("Error loading JSON:", error));
+  </script>
+</body>
+</html>
