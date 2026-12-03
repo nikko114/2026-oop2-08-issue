@@ -93,8 +93,14 @@ def uranai_uranau():
     if not name:
         name = "名無しさん"
 
+    date = request.form.get("date")
+
+    blood = request.form.get("blood")
+    if blood == "わからない":
+        blood = random.choice(["A", "B", "O", "AB"])
+
     # 渡したいデータを先に定義しておいてもいいし、テンプレートを先に作っておいても良い
-    return render_template("uranai_uranau.html", name=name)
+    return render_template("uranai_uranau.html", name=name, date=date, blood=blood)
 
 
 if __name__ == "__main__":
