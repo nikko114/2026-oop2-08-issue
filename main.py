@@ -85,8 +85,8 @@ def uranai():
 
 
 # 占いアプリデータ送信先と占い結果表示画面
-@app.route("/uranai/uranau", methods=["POST"])
-def uranai_uranau():
+@app.route("/uranai/play", methods=["POST"])
+def uranai_play():
 
     # <input type="text" id="your_name" name="name">
     name = request.form.get("name")
@@ -100,7 +100,7 @@ def uranai_uranau():
         blood = random.choice(["A", "B", "O", "AB"])
 
     # 渡したいデータを先に定義しておいてもいいし、テンプレートを先に作っておいても良い
-    return render_template("uranai_uranau.html", name=name, date=date, blood=blood)
+    return render_template("uranai_play.html", name=name, date=date, blood=blood)
 
 
 if __name__ == "__main__":
