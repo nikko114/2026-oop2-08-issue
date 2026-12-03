@@ -1,5 +1,6 @@
 from flask import Flask, request, render_template
 import random  # ランダムデータ作成のためのライブラリ
+from datetime import datetime  # 日付を扱うためのライブラリ
 
 app = Flask(__name__)
 
@@ -84,23 +85,75 @@ def uranai():
     return render_template("uranai_form.html")
 
 
+# 占い結果（1〜5）ごとの運勢名とメッセージ
+URANAI_RESULTS = {
+    5: ("大吉", "最高の一日になります！何事もうまくいくでしょう。"),
+    4: ("中吉", "良いことがありそうです。積極的に行動しましょう。"),
+    3: ("吉", "平穏な一日です。いつも通りのペースを大切に。"),
+    2: ("小吉", "少し注意が必要な日です。忘れ物に気をつけましょう。"),
+    1: ("凶", "今日は無理をせず、ゆっくり休むのが吉です。"),
+}
+URANAI_ERROR_MESSAGE = "入力不備で占えませんでした"
+BLOOD_TYPES = ["A", "B", "O", "AB"]
+
+
 # 占いアプリデータ送信先と占い結果表示画面
 @app.route("/uranai/play", methods=["POST"])
 def uranai_play():
 
-    # <input type="text" id="your_name" name="name">
-    name = request.form.get("name")
-    if not name:
-        name = "名無しさん"
+    # <input type="text" id="your_name" name="name">（前後の空白は除去して判定）
+    name = request.form.get("name", "").strip()
 
-    date = request.form.get("date")
+    # <input type="date" id="birthday" name="birthday"> → "2005-04-01" のような文字列
+    birthday_str = request.form.get("birthday", "").strip()
 
-    blood = request.form.get("blood")
-    if blood == "わからない":
-        blood = random.choice(["A", "B", "O", "AB"])
+    # 血液型はラッキーカラー用のおまけ。「わからない」(idk) ならランダムに決める
+    blood = request.form.get("blood", "idk")
+    if blood not in BLOOD_TYPES:
+        blood = random.choice(BLOOD_TYPES)
 
-    # 渡したいデータを先に定義しておいてもいいし、テンプレートを先に作っておいても良い
-    return render_template("uranai_play.html", name=name, date=date, blood=blood)
+    # 生年月日を yyyyMMdd の整数にする（未入力・日付にならない場合は ValueError）
+    try:
+        birth_int = int(datetime.strptime(birthday_str, "%Y-%m-%d").strftime("%Y%m%d"))
+    except ValueError:
+        birth_int = None
+
+    # 入力不備（名前が未入力・生年月日が未入力・日付に変換できない）の場合は結果1
+    if not name or birth_int is None:
+        return render_template(
+            "uranai_play.html",
+            is_error=True,
+            name=name,
+            rank=1,
+            message=URANAI_ERROR_MESSAGE,
+        )
+
+    # 仕様の計算式で占い結果（1〜5）を求める
+    today_int = int(datetime.now().strftime("%Y%m%d"))
+    results_table = [5, 1, 3, 2, 4]
+    diff = abs(today_int - birth_int)
+    index = (diff * len(name)) % 5
+    rank = results_table[index]
+    fortune, message = URANAI_RESULTS[rank]
+
+    # ラッキーカラー（JS側で計算）のシード：名前・生年月日・血液型・今日の日付
+    seed = "{}_{}_{}_{}".format(birthday_str, name, blood, today_int)
+
+    return render_template(
+        "uranai_play.html",
+        is_error=False,
+        name=name,
+        rank=rank,
+        fortune=fortune,
+        message=message,
+        blood=blood,
+        seed=seed,
+        today_int=today_int,
+        birth_int=birth_int,
+        diff=diff,
+        name_len=len(name),
+        index=index,
+    )
 
 
 if __name__ == "__main__":

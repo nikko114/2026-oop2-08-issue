@@ -1,3 +1,6 @@
+// 占い結果（1〜5）はサーバー側（main.py）で仕様の計算式から求める。
+// このファイルはおまけ機能の「ラッキーカラー」だけを担当する。
+
 /**
  * 文字列から32ビットの符号なしハッシュ値を生成する (FNV-1a)
  */
@@ -26,89 +29,17 @@ function hslToHex(h, s, l) {
     return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
 }
 
-// 運勢ごとのメッセージリスト
-const MESSAGES = {
-    // 凶：応援メッセージ（5種類）
-    kyo: [
-        "今日は落ち着いて、じっくり物事をこなそう。",
-        "焦りは禁物！いつもより少しだけ慎重に動けば大丈夫。",
-        "無理せず深呼吸。自分のペースを大事にする日にしよう。",
-        "小さなつまずきも、落ち着いて対処すれば良い経験に変わるよ。",
-        "今日は充電デー。美味しいものを食べてゆっくり休もう！",
-    ],
-    // 大吉：絶賛メッセージ（5種類）
-    daikichi: [
-        "今日は何をしても良いことばかりかも！？思い切って挑戦しよう！",
-        "運気は最高潮！待っていたチャンスが向こうからやってきそう。",
-        "直感が冴えわたる一日。迷ったら自分の心の声に従って大正解！",
-        "あなたの魅力が最大限に輝く日。周囲からも頼られそう！",
-        "何をやってもうまくいく無敵モード！やりたかったことを今すぐ始めよう！",
-    ],
-    // 吉・小吉・中吉：運勢アップのアクション（8種類）
-    normal: [
-        "ラッキーカラーのアイテムを身につけると運勢アップかも！？",
-        "普段通らない道を選んでみると運勢アップかも！？",
-        "デスクや部屋を5分だけ片付けると運勢アップかも！？",
-        "いつもより少し丁寧に挨拶をすると運勢アップかも！？",
-        "温かい飲み物でホッと一息つくと運勢アップかも！？",
-        "しばらく連絡していなかった人にメッセージを送ると運勢アップかも！？",
-        "お気に入りの音楽を聴きながら過ごすと運勢アップかも！？",
-        "予定より5分だけ早めに行動すると運勢アップかも！？",
-    ],
-};
-
 /**
- * 生年月日・血液型・日付から占い結果一式を生成する
- * @param {string} birthDate - 生年月日 (例: "2006-05-14")
- * @param {string} bloodType - 血液型 (例: "A", "B", "O", "AB")
- * @param {Date} targetDate - 占う対象の日付 (デフォルトは今日)
- * @returns {{ color: string, fortune: string, message: string }}
+ * シード文字列（名前・生年月日・血液型・今日の日付）からラッキーカラーのHEXを作る
+ * @param {string} seed - 例: "2005-04-01_愛工太郎_A_20261203"
+ * @returns {string} 例: "#4AD66D"
  */
-function getDailyFortune(birthDate, bloodType, targetDate = new Date()) {
-    const year = targetDate.getFullYear();
-    const month = String(targetDate.getMonth() + 1).padStart(2, "0");
-    const day = String(targetDate.getDate()).padStart(2, "0");
-    const baseSeed = `${birthDate}_${bloodType.toUpperCase()}_${year}-${month}-${day}`;
-
-    // 1. ラッキーカラーの算出
-    const colorHash = generateHash(`${baseSeed}_color`);
+function getLuckyColorHex(seed) {
+    const colorHash = generateHash(`${seed}_color`);
     const h = colorHash % 360;
     const s = 65 + ((colorHash >>> 8) % 26);
     const l = 45 + ((colorHash >>> 16) % 21);
-    const color = hslToHex(h, s, l);
-
-    // 2. 運勢の算出 (0〜99の確率テーブルで重み付け)
-    const fortuneRoll = generateHash(`${baseSeed}_fortune`) % 100;
-    let fortune;
-    let messagePool;
-
-    if (fortuneRoll < 8) {
-        // 0〜7 (8%): 凶
-        fortune = "凶";
-        messagePool = MESSAGES.kyo;
-    } else if (fortuneRoll < 30) {
-        // 8〜29 (22%): 小吉
-        fortune = "小吉";
-        messagePool = MESSAGES.normal;
-    } else if (fortuneRoll < 60) {
-        // 30〜59 (30%): 吉
-        fortune = "吉";
-        messagePool = MESSAGES.normal;
-    } else if (fortuneRoll < 85) {
-        // 60〜84 (25%): 中吉
-        fortune = "中吉";
-        messagePool = MESSAGES.normal;
-    } else {
-        // 85〜99 (15%): 大吉
-        fortune = "大吉";
-        messagePool = MESSAGES.daikichi;
-    }
-
-    // 3. メッセージの選出
-    const msgHash = generateHash(`${baseSeed}_message`);
-    const message = messagePool[msgHash % messagePool.length];
-
-    return { color, fortune, message };
+    return hslToHex(h, s, l);
 }
 
 /**
