@@ -14,6 +14,10 @@
         <label for="your_name">名前: </label>
         <input type="text" id="your_name" name="name">
       </p>
+      <p class="settai_mode">
+        <label for="settai_mode">接待モード: </label>
+        <input type="checkbox" id="settai_mode" name="settai_mode">
+      </p>
       <fieldset id="janken_hand">
         <input type="radio" id="hand_rock" value="rock" name="hand">
         <label for="hand_rock"><img src="{{ url_for('static', filename='janken_gu.png') }}" alt="Rock" width="150"></label>
